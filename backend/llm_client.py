@@ -1,28 +1,30 @@
-from openai import OpenAI
-from .config import OPENAI_API_KEY, OPENAI_MODEL_NAME
+from google import genai
+from google.genai import types
 
-if not OPENAI_API_KEY:
+from .config import GOOGLE_API_KEY, GEMINI_MODEL_NAME
+
+if not GOOGLE_API_KEY:
     raise RuntimeError(
-        "OPENAI_API_KEY is not set. "
-        "Create a .env file in the project root with OPENAI_API_KEY=..."
+        "GOOGLE_API_KEY is not set. "
+        "Get a free key at https://aistudio.google.com/app/apikey "
+        "and add GOOGLE_API_KEY=... to your .env file."
     )
 
-client = OpenAI(api_key=OPENAI_API_KEY)
+_client = genai.Client(api_key=GOOGLE_API_KEY)
+
+_SYSTEM_INSTRUCTION = "You are a helpful teaching assistant for university students."
 
 
 def call_llm(prompt: str) -> str:
     """
-    Call the LLM with a plain-text prompt and return the response text.
+    Call Gemini with a plain-text prompt and return the response text.
     """
-    response = client.chat.completions.create(
-        model=OPENAI_MODEL_NAME,
-        temperature=0.3,
-        messages=[
-            {
-                "role": "system",
-                "content": "You are a helpful teaching assistant for university students.",
-            },
-            {"role": "user", "content": prompt},
-        ],
+    response = _client.models.generate_content(
+        model=GEMINI_MODEL_NAME,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            system_instruction=_SYSTEM_INSTRUCTION,
+            temperature=0.3,
+        ),
     )
-    return response.choices[0].message.content.strip()
+    return response.text.strip()
